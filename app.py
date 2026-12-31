@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 import auth
 import database as db
 from products import SUPPORTED_PLATFORMS, provider_configured, search_products
+from location import resolve_india_pincode
 
 try:
     from openai import OpenAI
@@ -53,6 +54,7 @@ def live_product_search(query, platforms, lat, lon, pincode):
     return search_products(query, platforms, lat, lon, pincode)
 
 live_product_search = st.cache_data(ttl=300, show_spinner=False)(live_product_search)
+resolve_india_pincode = st.cache_data(ttl=86400, show_spinner=False)(resolve_india_pincode)
 
 def render_auth():
     st.markdown("""
@@ -162,11 +164,15 @@ elif page == "My Profile":
         hair_concern = st.selectbox("Main hair concern", hair_concern_options, index=hair_concern_options.index(profile["hair_concern"]) if profile["hair_concern"] in hair_concern_options else 0)
         budget_options = ["Under ₹500", "₹500–₹1,500", "Above ₹1,500"]
         budget = st.selectbox("Typical product budget", budget_options, index=budget_options.index(profile["budget"]) if profile["budget"] in budget_options else 0)
+        pincode = st.text_input("Shopping PIN code (India)", value=profile.get("pincode", ""), max_chars=6, help="Shared with the location lookup and product provider when you search.")
         saved = st.form_submit_button("Save profile", type="primary", use_container_width=True)
     if saved:
-        db.save_profile(user_id, {"name":name, "audience":audience, "skin_type":skin_type, "skin_concerns":skin_concerns, "hair_type":hair_type, "hair_concern":hair_concern, "budget":budget})
-        st.success("Your profile has been saved.")
-        st.rerun()
+        if pincode.strip() and (len(pincode.strip()) != 6 or not pincode.strip().isdigit()):
+            st.error("Enter a valid 6-digit Indian PIN code, or leave it blank.")
+        else:
+            db.save_profile(user_id, {"name":name, "audience":audience, "skin_type":skin_type, "skin_concerns":skin_concerns, "hair_type":hair_type, "hair_concern":hair_concern, "budget":budget, "pincode":pincode.strip()})
+            st.success("Your profile has been saved.")
+            st.rerun()
 
 elif page == "Skincare Studio":
     st.title("🫧 Skincare Studio")
@@ -251,6 +257,8 @@ elif page == "My Routine":
 elif page == "Product Finder":
     st.title("🛍️ Product Finder")
     st.write("Search real product listings from supported Indian marketplaces. Prices and availability can change.")
+    if not profile.get("pincode"):
+        st.info("Add your 6-digit shopping PIN code under My Profile to improve location-aware results. Without it, the app uses a Hyderabad city-centre reference point.")
     if not provider_configured():
         st.warning("Live product search is ready in the app, but the provider key has not been configured yet.")
         st.markdown("Create a QuickCommerceAPI account, obtain an API key, then add QUICKCOMMERCE_API_KEY to Streamlit secrets. Never put it in GitHub or in chat.")
@@ -265,13 +273,26 @@ elif page == "Product Finder":
         elif not platforms:
             st.warning("Select at least one marketplace.")
         else:
-            lat = float(get_secret("PRODUCT_LAT", "17.3850"))
-            lon = float(get_secret("PRODUCT_LON", "78.4867"))
-            pincode = str(get_secret("PRODUCT_PINCODE", ""))
-            with st.spinner("Checking current marketplace listings…"):
-                result = live_product_search(query.strip(), platforms, lat, lon, pincode)
-            st.session_state.product_search_result = result
-            st.session_state.product_search_query = query.strip()
+            pincode = profile.get("pincode", "").strip()
+            if pincode:
+                with st.spinner("Finding the approximate shopping area for your PIN code…"):
+                    location_result = resolve_india_pincode(pincode)
+                if not location_result.get("ok"):
+                    st.error(location_result.get("error", "Could not resolve the PIN code."))
+                else:
+                    lat, lon = location_result["lat"], location_result["lon"]
+                    location_label = f"PIN {pincode} · {location_result.get('label', 'India')}"
+            else:
+                lat = float(get_secret("PRODUCT_LAT", "17.3850"))
+                lon = float(get_secret("PRODUCT_LON", "78.4867"))
+                location_label = "Hyderabad city-centre reference"
+                location_result = {"ok": True}
+            if location_result.get("ok"):
+                with st.spinner("Checking current marketplace listings…"):
+                    result = live_product_search(query.strip(), platforms, lat, lon, pincode)
+                st.session_state.product_search_result = result
+                st.session_state.product_search_query = query.strip()
+                st.session_state.product_search_location = location_label
     result = st.session_state.get("product_search_result")
     if result:
         if not result.get("ok"):
@@ -280,7 +301,7 @@ elif page == "Product Finder":
             products = result.get("products", [])
             if result.get("failed_platforms"):
                 st.caption("Some marketplaces did not respond: " + ", ".join(result["failed_platforms"]))
-            st.caption(f"Live results for “{st.session_state.get('product_search_query', '')}” · Hyderabad reference location · Results are cached for 5 minutes to reduce unnecessary API charges.")
+            st.caption(f"Live results for “{st.session_state.get('product_search_query', '')}” · {st.session_state.get('product_search_location', 'Configured location')} · Results are cached for 5 minutes to reduce unnecessary API charges.")
             if result.get("credits_remaining") is not None:
                 st.caption(f"Provider credits remaining: {result['credits_remaining']}")
             if not products:
