@@ -1,56 +1,57 @@
-# GROOM AI — Streamlit MVP
+# GROOM AI
 
-A starter grooming companion for men and women, built with Streamlit.
+A multi-user grooming companion built with Streamlit. It includes account registration and login, individual grooming profiles, persistent daily routine tracking, saved products, persistent AI chat history, and an integration for live Indian marketplace product listings.
 
-## Run locally
+## Run locally (Windows PowerShell)
 
-1. Install Python 3.10 or newer.
-2. Open this folder in VS Code.
-3. Open the VS Code terminal in this folder.
-4. Create and activate a virtual environment:
+    py -m venv .venv
+    .\.venv\Scripts\Activate.ps1
+    python -m pip install -r requirements.txt
+    streamlit run app.py
 
-### Windows PowerShell
-```powershell
-py -m venv .venv
-.\.venv\Scripts\Activate.ps1
-python -m pip install -r requirements.txt
-streamlit run app.py
-```
+If PowerShell blocks activation:
 
-If PowerShell blocks activation, use:
-```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m streamlit run app.py
-```
+    .\.venv\Scripts\python.exe -m pip install -r requirements.txt
+    .\.venv\Scripts\python.exe -m streamlit run app.py
 
-The app opens at http://localhost:8501.
+The local app creates a SQLite database named groom_ai.db automatically. This file is ignored by Git.
 
 ## Optional live AI
 
-The app works in demo mode without an API key. To enable live AI, create `.streamlit/secrets.toml` locally:
+Create .streamlit/secrets.toml locally with:
 
-```toml
-OPENAI_API_KEY = "your-secret-api-key"
-OPENAI_MODEL = "gpt-4o-mini"
-```
+    OPENAI_API_KEY = "your-secret-key"
+    OPENAI_MODEL = "gpt-4o-mini"
 
-Never commit `secrets.toml` or expose your API key in frontend code. API usage may incur charges.
+## Live product search
 
-## Deploy on Streamlit Community Cloud
+Product Finder integrates with QuickCommerceAPI's documented multi-marketplace search endpoint. Supported marketplace selections currently include Nykaa, Amazon, Myntra, Tira and Purplle.
 
-1. Create a GitHub account and a new public or private repository.
-2. Upload `app.py`, `requirements.txt`, `.gitignore`, `.streamlit/config.toml`, and `README.md`.
-3. Sign in at https://share.streamlit.io/ using GitHub.
-4. Choose **Create app**, select the repository, branch and `app.py`.
-5. Deploy.
-6. For live AI, open the app's Settings → Secrets and add `OPENAI_API_KEY` and `OPENAI_MODEL`. Keep the key out of GitHub.
+1. Review https://quickcommerceapi.com/docs and https://www.quickcommerceapi.com/pricing.
+2. Create an account with the provider and obtain an API key.
+3. Add the following to .streamlit/secrets.toml:
 
-## MVP limitations
+    QUICKCOMMERCE_API_KEY = "your-provider-key"
+    PRODUCT_LAT = "17.3850"
+    PRODUCT_LON = "78.4867"
 
-- Profile and routine data are stored in Streamlit session state, not a persistent database.
-- No real user authentication is implemented.
-- Product examples are illustrative, not live listings.
-- AI is in demo mode until a valid API key is configured.
-- No photo analysis or virtual try-on is included yet.
+The default coordinates are a Hyderabad city-centre reference point, not the user's precise location. Marketplace catalog prices may be national; location-specific stock and delivery are not guaranteed. Product searches are cached for five minutes to limit unnecessary API calls. Each provider search may consume credits based on the number of marketplaces that respond. Do not commit secrets or paste keys into chat.
 
-Before a public commercial launch, add persistent storage, authentication, privacy controls, abuse protection, monitoring and verified product data.
+## Deployment and persistent storage
+
+For deployment, configure a PostgreSQL database and set DATABASE_URL in the hosting provider's secrets. The app supports PostgreSQL through psycopg. SQLite is suitable for local development but should not be used as the persistent database on an ephemeral hosting filesystem.
+
+Example secret name (use the connection string supplied by your database provider):
+
+    DATABASE_URL = "postgresql://USER:PASSWORD@HOST:5432/DATABASE?sslmode=require"
+
+Also add OPENAI_API_KEY and QUICKCOMMERCE_API_KEY if you want those integrations enabled. Keep all credentials in the hosting provider's secret manager.
+
+## Current safeguards and limitations
+
+- Passwords are stored as salted PBKDF2-SHA256 hashes, never as plain text.
+- User-owned profiles, routine entries, saved products and chat history are scoped by user ID.
+- Product results are third-party marketplace data; check final price, seller, ingredients and availability on the retailer's page.
+- The initial product location uses Hyderabad city-centre coordinates. A user-specific pincode/geocoding flow is a follow-up improvement.
+- Before a public commercial launch, add email verification, password reset, robust login rate limiting, security review, privacy/retention controls, monitoring and provider terms review.
+- Grooming guidance is general information, not medical diagnosis or treatment.
