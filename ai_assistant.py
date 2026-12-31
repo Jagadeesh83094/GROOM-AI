@@ -94,7 +94,7 @@ def generate_reply(messages, profile, api_key, model="gemini-3.8-flash"):
             candidates = data.get("candidates") or []
             if candidates:
                 parts = (candidates[0].get("content") or {}).get("parts") or []
-                answer = "\\n".join(
+                answer = "\n".join(
                     part.get("text", "") for part in parts
                     if isinstance(part, dict) and part.get("text")
                 ).strip()
