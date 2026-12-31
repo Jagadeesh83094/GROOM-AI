@@ -15,18 +15,33 @@ st.set_page_config(page_title="GROOM AI | Your personal grooming companion", pag
 
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap');
-html, body, [class*="css"] { font-family: 'DM Sans', sans-serif; }
-.stApp { background: #f7f7f2; }
-.block-container { padding-top: 1.7rem; max-width: 1180px; }
-.hero { background: linear-gradient(120deg,#102d25 0%,#245b47 58%,#7c9a7d 100%); padding: 2.2rem; border-radius: 24px; color: white; margin-bottom: 1.2rem; }
-.hero h1 { font-family: 'Playfair Display',serif; font-size: 2.7rem; margin: 0; color: white; }
-.hero p { color: #e6eee7; font-size: 1.05rem; margin-bottom: 0; }
-.eyebrow { text-transform: uppercase; letter-spacing: .16em; font-size: .72rem; color: #d7e8d9; font-weight: 700; }
-.panel { background: white; padding: 1.25rem; border: 1px solid #e6e8df; border-radius: 18px; }
-div[data-testid="stMetric"] { background: white; border: 1px solid #e6e8df; padding: 14px; border-radius: 14px; }
-.stButton button { border-radius: 12px; }
-h1,h2,h3 { color: #17392c; }
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap');
+:root { --ink:#172b25; --forest:#183d32; --moss:#718879; --paper:#f5f2eb; --card:#fffefa; --line:#e7e1d6; --muted:#777d75; --clay:#b8795d; }
+html, body, [class*="css"] { font-family:'DM Sans',sans-serif; color:var(--ink); }
+.stApp { background:var(--paper); }
+.block-container { padding-top:1.35rem; padding-bottom:3rem; max-width:1280px; }
+[data-testid="stSidebar"] { background:#182f28; border-right:1px solid #29483d; }
+[data-testid="stSidebar"] * { color:#f5f2eb; }
+[data-testid="stSidebar"] [data-testid="stRadio"] label { padding:.45rem .6rem; border-radius:9px; }
+[data-testid="stSidebar"] [data-testid="stRadio"] label:hover { background:#29483d; }
+.hero { background:linear-gradient(115deg,#142e27 0%,#244c3d 64%,#718879 100%); padding:2.7rem 2.8rem; border-radius:5px 28px 5px 28px; color:#fff; margin-bottom:1.5rem; box-shadow:0 14px 34px rgba(24,61,50,.10); }
+.hero h1 { font-family:'Playfair Display',serif; font-size:clamp(2.25rem,4vw,3.45rem); line-height:1.08; margin:.65rem 0 .8rem; color:#fff; font-weight:500; }
+.hero p { color:#e3e9e1; font-size:1.02rem; max-width:650px; margin:0; line-height:1.7; }
+.eyebrow { text-transform:uppercase; letter-spacing:.2em; font-size:.68rem; color:#c9d8c9; font-weight:700; }
+.section-kicker { color:var(--clay); text-transform:uppercase; letter-spacing:.16em; font-size:.68rem; font-weight:700; margin-bottom:.35rem; }
+.editorial-title { font-family:'Playfair Display',serif; font-weight:500; color:var(--forest); }
+.panel { background:var(--card); padding:1.35rem; border:1px solid var(--line); border-radius:18px; min-height:150px; }
+.feature-card { background:var(--card); border:1px solid var(--line); border-radius:18px; padding:1.3rem; min-height:185px; }
+.feature-card h3 { font-family:'Playfair Display',serif; color:var(--forest); font-size:1.35rem; margin:.35rem 0; }
+.feature-card p { color:var(--muted); font-size:.92rem; line-height:1.6; }
+.soft-rule { border:0; border-top:1px solid var(--line); margin:1.4rem 0; }
+div[data-testid="stMetric"] { background:var(--card); border:1px solid var(--line); padding:15px; border-radius:14px; }
+div[data-testid="stMetric"] label { color:var(--muted); }
+.stButton button, .stFormSubmitButton button { border-radius:12px; min-height:2.65rem; }
+.stButton button[kind="primary"], .stFormSubmitButton button[kind="primary"] { background:var(--forest); border-color:var(--forest); }
+h1,h2,h3 { color:var(--forest); }
+[data-testid="stExpander"] { background:var(--card); border:1px solid var(--line); border-radius:14px; }
+small, .stCaption { color:var(--muted); }
 </style>
 """, unsafe_allow_html=True)
 
@@ -116,9 +131,9 @@ profile_for_ai = {"name":profile["name"] or "User", "audience":profile["audience
 
 pages = ["Home", "My Profile", "Skincare Studio", "Hair & Style Studio", "AI Assistant", "My Routine", "Product Finder", "Saved Products"]
 with st.sidebar:
-    st.markdown("## ✨ GROOM AI")
-    st.caption("YOUR PERSONAL GROOMING COMPANION")
-    page = st.radio("Navigate", pages, label_visibility="collapsed")
+    st.markdown("<div style='padding:.6rem 0 1rem'><div style='font-family:Playfair Display,serif;font-size:1.8rem;letter-spacing:.02em;color:#fff'>GROOM <span style='color:#c9a58b'>AI</span></div><div style='font-size:.62rem;letter-spacing:.19em;color:#c6d5c8'>THE PERSONAL GROOMING EDIT</div></div>", unsafe_allow_html=True)
+    page = st.radio("YOUR SPACE", pages, label_visibility="visible")
+    page = st.session_state.pop("home_navigation", page)
     st.divider()
     st.caption(f"Signed in as {user['email']}")
     if st.button("Log out", use_container_width=True):
@@ -127,20 +142,54 @@ with st.sidebar:
     st.caption("Your profile, routine, saved products and chat are linked to your account.")
 
 if page == "Home":
+    first_name = profile["name"].strip() if profile["name"] else "there"
+    profile_fields = [profile["skin_type"] != "Not sure", bool(profile["skin_concerns"]), profile["hair_type"] != "Not sure", profile["hair_concern"] != "No specific concern", bool(profile.get("pincode"))]
+    profile_score = round(sum(profile_fields) / len(profile_fields) * 100)
+    today_tasks = ["Morning: cleanse or rinse gently", "Morning: moisturise", "Morning: apply broad-spectrum sunscreen", "Evening: cleanse", "Evening: moisturise", "Hair: follow my chosen wash / care routine"]
+    today_done = db.get_routine(user_id, date.today())
+    completed_count = sum(1 for task in today_tasks if today_done.get(task, False))
     st.markdown("""
     <div class="hero">
-      <div class="eyebrow">YOUR STYLE. YOUR BEAUTY. YOUR AI.</div>
-      <h1>Feel good in your own skin.</h1>
-      <p>A simpler way to build a grooming routine that fits your preferences and budget.</p>
+      <div class="eyebrow">THE PERSONAL GROOMING EDIT · INDIA</div>
+      <h1>A more considered<br>approach to you.</h1>
+      <p>Your skin, hair and personal style deserve more than guesswork. Build a considered routine, discover products that fit your life, and make progress one day at a time.</p>
     </div>
     """, unsafe_allow_html=True)
-    st.subheader(f"Welcome{', ' + profile['name'] if profile['name'] else ''} 👋")
-    st.write("Your grooming space is ready. Complete your profile to make the guidance and product discovery more relevant.")
-    col1, col2, col3 = st.columns(3)
-    col1.metric("Skin profile", profile["skin_type"])
-    col2.metric("Hair profile", profile["hair_type"])
-    col3.metric("Product budget", profile["budget"])
-    st.info("Your data is saved to the database and will remain available when you sign in again, provided the deployment uses persistent database storage.")
+    st.markdown(f"<div class='section-kicker'>YOUR DASHBOARD</div><h2 class='editorial-title' style='margin-top:0'>Good to see you, {first_name}.</h2><p style='color:#777d75'>A little consistency goes a long way. Here's where your grooming journey stands today.</p>", unsafe_allow_html=True)
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Profile completion", f"{profile_score}%")
+    m2.metric("Today's habits", f"{completed_count} / {len(today_tasks)}")
+    m3.metric("Your product budget", profile["budget"])
+    st.markdown("<hr class='soft-rule'>", unsafe_allow_html=True)
+    st.markdown("<div class='section-kicker'>YOUR GROOMING WORLD</div><h2 class='editorial-title'>Explore your essentials</h2>", unsafe_allow_html=True)
+    a, b = st.columns(2)
+    with a:
+        st.markdown("<div class='feature-card'><div class='section-kicker'>01 · SKIN</div><h3>Skincare, made personal.</h3><p>Build a thoughtful approach around your skin type, concerns and everyday environment.</p></div>", unsafe_allow_html=True)
+        if st.button("Explore skincare →", key="home_skin", use_container_width=True):
+            st.session_state.home_navigation = "Skincare Studio"
+            st.rerun()
+    with b:
+        st.markdown("<div class='feature-card'><div class='section-kicker'>02 · HAIR & STYLE</div><h3>Your texture. Your signature.</h3><p>Understand your hair needs and create a care approach that feels effortless to maintain.</p></div>", unsafe_allow_html=True)
+        if st.button("Explore hair & style →", key="home_hair", use_container_width=True):
+            st.session_state.home_navigation = "Hair & Style Studio"
+            st.rerun()
+    c1, c2 = st.columns(2)
+    with c1:
+        st.markdown("<div class='feature-card'><div class='section-kicker'>03 · DISCOVERY</div><h3>Find your next essential.</h3><p>Explore live listings from supported Indian marketplaces. Check the details before you buy.</p></div>", unsafe_allow_html=True)
+        if st.button("Discover products →", key="home_products", use_container_width=True):
+            st.session_state.home_navigation = "Product Finder"
+            st.rerun()
+    with c2:
+        st.markdown("<div class='feature-card'><div class='section-kicker'>04 · CONSISTENCY</div><h3>Small habits. Real progress.</h3><p>Keep your daily routine visible and build a rhythm that works for you.</p></div>", unsafe_allow_html=True)
+        if st.button("View my routine →", key="home_routine", use_container_width=True):
+            st.session_state.home_navigation = "My Routine"
+            st.rerun()
+    if profile_score < 100:
+        st.info("Your profile is the foundation of a more relevant grooming experience. Add your skin, hair and shopping details to make the next steps more personal.")
+        if st.button("Complete my profile", type="primary"):
+            st.session_state.home_navigation = "My Profile"
+            st.rerun()
+    st.caption("GROOM AI is an evolving grooming companion. Guidance is educational, not medical advice; product listings and prices can change.")
 
 elif page == "My Profile":
     st.title("Your grooming profile")
