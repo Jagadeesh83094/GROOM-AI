@@ -55,3 +55,11 @@ Also add OPENAI_API_KEY and QUICKCOMMERCE_API_KEY if you want those integrations
 - The initial product location uses Hyderabad city-centre coordinates. A user-specific pincode/geocoding flow is a follow-up improvement.
 - Before a public commercial launch, add email verification, password reset, robust login rate limiting, security review, privacy/retention controls, monitoring and provider terms review.
 - Grooming guidance is general information, not medical diagnosis or treatment.
+
+## Tests
+
+Run the automated unit tests locally with:
+
+    python -m unittest discover -s tests -v
+
+GitHub Actions also compiles the Python files and runs the unit tests on pushes to development and on pull requests.
