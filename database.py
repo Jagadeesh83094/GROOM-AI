@@ -21,7 +21,7 @@ if not DATABASE_URL:
 engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False} if DATABASE_URL.startswith("sqlite") else {}, pool_pre_ping=True)
 metadata = MetaData()
 users = Table("users", metadata, Column("id", Integer, primary_key=True), Column("email", String(320), nullable=False, unique=True, index=True), Column("password_hash", String(512), nullable=False), Column("created_at", DateTime(timezone=True), nullable=False))
-profiles = Table("profiles", metadata, Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True), Column("name", String(60), nullable=False, default=""), Column("audience", String(40), nullable=False, default="Prefer not to say"), Column("skin_type", String(30), nullable=False, default="Not sure"), Column("skin_concerns", Text, nullable=False, default="[]"), Column("hair_type", String(30), nullable=False, default="Not sure"), Column("hair_concern", String(40), nullable=False, default="No specific concern"), Column("budget", String(30), nullable=False, default="Under ₹500"))
+profiles = Table("profiles", metadata, Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True), Column("name", String(60), nullable=False, default=""), Column("audience", String(40), nullable=False, default="Prefer not to say"), Column("skin_type", String(30), nullable=False, default="Not sure"), Column("skin_concerns", Text, nullable=False, default="[]"), Column("hair_type", String(30), nullable=False, default="Not sure"), Column("hair_concern", String(40), nullable=False, default="No specific concern"), Column("budget", String(30), nullable=False, default="Under ₹500"), Column("pincode", String(6), nullable=False, default=""))
 routine_entries = Table("routine_entries", metadata, Column("id", Integer, primary_key=True), Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False), Column("task_date", Date, nullable=False), Column("task", String(180), nullable=False), Column("completed", Boolean, nullable=False, default=False), UniqueConstraint("user_id", "task_date", "task", name="uq_routine_user_day_task"))
 saved_products = Table("saved_products", metadata, Column("id", Integer, primary_key=True), Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False), Column("product_id", String(180), nullable=False), Column("name", String(300), nullable=False), Column("brand", String(160)), Column("price", String(40)), Column("currency", String(8), nullable=False, default="INR"), Column("platform", String(60)), Column("product_url", Text), Column("image_url", Text), Column("saved_at", DateTime(timezone=True), nullable=False), UniqueConstraint("user_id", "product_id", "platform", name="uq_saved_user_product_platform"))
 chat_messages = Table("chat_messages", metadata, Column("id", Integer, primary_key=True), Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False), Column("role", String(20), nullable=False), Column("content", Text, nullable=False), Column("created_at", DateTime(timezone=True), nullable=False))
@@ -45,7 +45,7 @@ def find_user_by_id(user_id):
         return dict(row) if row else None
 
 def load_profile(user_id):
-    defaults = {"name":"", "audience":"Prefer not to say", "skin_type":"Not sure", "skin_concerns":["Dullness"], "hair_type":"Not sure", "hair_concern":"No specific concern", "budget":"Under ₹500"}
+    defaults = {"name":"", "audience":"Prefer not to say", "skin_type":"Not sure", "skin_concerns":["Dullness"], "hair_type":"Not sure", "hair_concern":"No specific concern", "budget":"Under ₹500", "pincode":""}
     with engine.connect() as conn:
         row = conn.execute(select(profiles).where(profiles.c.user_id == user_id)).mappings().first()
     if not row:
@@ -58,7 +58,7 @@ def load_profile(user_id):
     return result
 
 def save_profile(user_id, profile):
-    values = {"name":profile.get("name","").strip()[:60], "audience":profile.get("audience","Prefer not to say"), "skin_type":profile.get("skin_type","Not sure"), "skin_concerns":json.dumps(profile.get("skin_concerns",[])), "hair_type":profile.get("hair_type","Not sure"), "hair_concern":profile.get("hair_concern","No specific concern"), "budget":profile.get("budget","Under ₹500")}
+    values = {"name":profile.get("name","").strip()[:60], "audience":profile.get("audience","Prefer not to say"), "skin_type":profile.get("skin_type","Not sure"), "skin_concerns":json.dumps(profile.get("skin_concerns",[])), "hair_type":profile.get("hair_type","Not sure"), "hair_concern":profile.get("hair_concern","No specific concern"), "budget":profile.get("budget","Under ₹500"), "pincode":profile.get("pincode","")}
     with engine.begin() as conn:
         exists = conn.execute(select(profiles.c.user_id).where(profiles.c.user_id == user_id)).first()
         if exists:
