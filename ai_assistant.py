@@ -44,7 +44,7 @@ def generate_reply(messages, profile, api_key, model="gemini-3.8-flash"):
         "For severe, persistent, painful, bleeding, sudden or worsening symptoms, recommend "
         "a qualified clinician or dermatologist. Be budget-conscious for India, explain "
         "uncertainty, avoid unnecessary product pushing, and ask a concise clarifying question "
-        "when needed. Keep answers friendly and actionable. "
+        "when needed. Keep answers friendly and actionable. Prefer a complete answer with 3–6 concise steps, and finish every sentence and list item. Avoid unnecessary introductions or overly long explanations. "
         f"Saved grooming profile: {profile}"
     )
 
@@ -61,7 +61,7 @@ def generate_reply(messages, profile, api_key, model="gemini-3.8-flash"):
     payload = {
         "systemInstruction": {"parts": [{"text": system_instruction}]},
         "contents": contents,
-        "generationConfig": {"temperature": 0.5, "maxOutputTokens": 800},
+        "generationConfig": {"temperature": 0.5, "maxOutputTokens": 2048},
     }
     url = f"{API_BASE}/{model}:generateContent"
     headers = {"Content-Type": "application/json", "x-goog-api-key": api_key}
