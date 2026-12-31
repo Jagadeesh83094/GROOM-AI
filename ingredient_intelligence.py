@@ -5,6 +5,8 @@ a product label, concentrations, formulation, safety, or medical suitability.
 Descriptions are general cosmetic functions, not product-level conclusions.
 """
 
+import re
+
 # Canonical INCI/common names -> broad cosmetic function and plain-language note.
 INGREDIENTS = {
     "water": ("Solvent", "The main solvent in many water-based cosmetic formulas."),
