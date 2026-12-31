@@ -16,12 +16,16 @@ If PowerShell blocks activation:
 
 The local app creates a SQLite database named groom_ai.db automatically. This file is ignored by Git.
 
-## Optional live AI
+## Optional live AI (Gemini Free Tier)
 
-Create .streamlit/secrets.toml locally with:
+1. Open [Google AI Studio API keys](https://aistudio.google.com/apikey) and create a key in a project that is explicitly eligible for the Gemini API **Free Tier**.
+2. Confirm the project has no Cloud Billing account linked and do not click Set up billing or upgrade.
+3. Add the key to your local .streamlit/secrets.toml file:
 
-    OPENAI_API_KEY = "your-secret-key"
-    OPENAI_MODEL = "gpt-4o-mini"
+       GEMINI_API_KEY = "your-secret-key"
+       GEMINI_MODEL = "gemini-3.8-flash"
+
+The app calls the Gemini Developer API directly. It does not configure billing, buy credits, or fall back to a paid model/provider. Free-tier quotas and eligibility are controlled by Google and can change; a key alone does not guarantee free-tier access. If Google returns a quota or eligibility error, the app displays a safe message and does not attempt a paid fallback. Never commit the key or paste it into chat. Check usage and limits in Google AI Studio.
 
 ## Live product search
 
@@ -45,7 +49,7 @@ Example secret name (use the connection string supplied by your database provide
 
     DATABASE_URL = "postgresql://USER:PASSWORD@HOST:5432/DATABASE?sslmode=require"
 
-Also add OPENAI_API_KEY and QUICKCOMMERCE_API_KEY if you want those integrations enabled. Keep all credentials in the hosting provider's secret manager.
+Also add GEMINI_API_KEY and QUICKCOMMERCE_API_KEY if you want those integrations enabled. Keep all credentials in the hosting provider's secret manager. For Gemini, use a Free Tier project with no linked Cloud Billing account.
 
 ## Current safeguards and limitations
 
