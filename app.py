@@ -11,6 +11,7 @@ from location import resolve_india_pincode
 
 from ai_assistant import generate_reply, gemini_configured
 from blueprint import build_blueprint
+from ingredient_intelligence import analyze_ingredients
 
 st.set_page_config(page_title="GROOM AI | Your personal grooming companion", page_icon="✨", layout="wide", initial_sidebar_state="expanded")
 
@@ -130,7 +131,7 @@ user_id = user["id"]
 profile = db.load_profile(user_id)
 profile_for_ai = {"name":profile["name"] or "User", "audience":profile["audience"], "skin_type":profile["skin_type"], "skin_concerns":profile["skin_concerns"], "hair_type":profile["hair_type"], "hair_concern":profile["hair_concern"], "budget":profile["budget"]}
 
-pages = ["Home", "My Grooming Blueprint", "My Profile", "Skincare Studio", "Hair & Style Studio", "AI Assistant", "My Routine", "Product Finder", "Saved Products"]
+pages = ["Home", "My Grooming Blueprint", "Ingredient & Product Check", "My Profile", "Skincare Studio", "Hair & Style Studio", "AI Assistant", "My Routine", "Product Finder", "Saved Products"]
 with st.sidebar:
     st.markdown("<div style='padding:.6rem 0 1rem'><div style='font-family:Playfair Display,serif;font-size:1.8rem;letter-spacing:.02em;color:#fff'>GROOM <span style='color:#c9a58b'>AI</span></div><div style='font-size:.62rem;letter-spacing:.19em;color:#c6d5c8'>THE PERSONAL GROOMING EDIT</div></div>", unsafe_allow_html=True)
     page = st.radio("YOUR SPACE", pages, label_visibility="visible")
@@ -432,6 +433,53 @@ elif page == "Product Finder":
                             db.save_product(user_id, product)
                             st.success("Saved")
             st.caption("Listings are supplied by a third-party data provider. Confirm final price, seller, ingredients and availability on the retailer's page before purchase.")
+
+elif page == "Ingredient & Product Check":
+    st.markdown('<div class="section-kicker">PRODUCT INTELLIGENCE</div><h1 class="editorial-title">Ingredient & Product Check</h1>', unsafe_allow_html=True)
+    st.write("Understand what a product's listed ingredients generally do, and spot a few things worth checking against your grooming profile.")
+    st.info("This checker only interprets ingredient names you provide. It does not fetch or verify a retailer's ingredient list, assess concentrations, or certify that a product is safe or suitable.")
+    with st.form("ingredient_check_form"):
+        product_name = st.text_input("Product name (optional)", placeholder="e.g. Daily Hydrating Moisturiser")
+        ingredients_text = st.text_area(
+            "Paste the ingredient list",
+            placeholder="Aqua, Glycerin, Niacinamide, Ceramide NP, ...",
+            height=150,
+            help="Copy the full ingredient list from the product packaging or retailer page. Separate ingredients with commas or new lines."
+        )
+        submitted = st.form_submit_button("Check ingredients", type="primary", use_container_width=True)
+    if submitted:
+        if len(ingredients_text.strip()) < 2:
+            st.warning("Paste the ingredient list first.")
+        else:
+            st.session_state.ingredient_check_result = analyze_ingredients(ingredients_text, profile)
+            st.session_state.ingredient_check_name = product_name.strip()
+    analysis = st.session_state.get("ingredient_check_result")
+    if analysis:
+        if st.session_state.get("ingredient_check_name"):
+            st.subheader(st.session_state["ingredient_check_name"])
+        metric_a, metric_b = st.columns(2)
+        metric_a.metric("Ingredients recognised", f"{analysis['recognised_count']} / {analysis['ingredient_count']}")
+        metric_b.metric("Not yet recognised", len(analysis["unknown"]))
+        st.markdown("### What the recognised ingredients generally do")
+        if analysis["matched"]:
+            for item in analysis["matched"]:
+                st.markdown(f"**{item['name'].title()}** · {item['category']}")
+                st.caption(item["explanation"])
+        else:
+            st.caption("No ingredients from the current reference list were recognised.")
+        st.markdown("### Things to check")
+        if analysis["cautions"]:
+            for note in analysis["cautions"]:
+                st.warning(note)
+        else:
+            st.success("No specific caution was triggered by the limited rules in this checker. This is not a safety or suitability guarantee.")
+        if analysis["unknown"]:
+            with st.expander(f"Ingredients not yet recognised ({len(analysis['unknown'])})"):
+                st.write(", ".join(analysis["unknown"]))
+                st.caption("They are shown as unknown rather than guessed. The ingredient reference list can be expanded over time.")
+        st.caption("Profile context: " + profile["skin_type"] + " skin · " + (", ".join(profile["skin_concerns"]) or "no skin concerns selected") + ". Patch-test new products and stop use if irritation occurs. For persistent or severe symptoms, seek professional advice.")
+    st.markdown("### How to use it")
+    st.markdown("- Search for a product in Product Finder or open its retailer listing.\n- Copy the complete ingredient list from the packaging or listing.\n- Paste it above to get a plain-language explanation.\n- Compare the explanation with your own experience and the product's directions.")
 
 elif page == "Saved Products":
     st.title("⭐ Saved Products")
