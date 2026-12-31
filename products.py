@@ -37,18 +37,18 @@ def _normalize(product, platform_name):
     elif isinstance(platform_value, str):
         platform_name = platform_value
     images = product.get("images") or []
-    image = images[0] if isinstance(images, list) and images else product.get("image")
+    image = images[0] if isinstance(images, list) and images else product.get("image") or product.get("image_url")
     return {
-        "id": str(product.get("id") or product.get("item_id") or product.get("name") or ""),
+        "id": str(product.get("id") or product.get("item_id") or product.get("product_id") or product.get("name") or ""),
         "name": product.get("name") or product.get("title") or "Unnamed product",
         "brand": product.get("brand") or "",
         "price": product.get("offer_price") if product.get("offer_price") is not None else product.get("price"),
         "mrp": product.get("mrp"),
         "currency": product.get("currency") or "INR",
-        "available": product.get("available"),
+        "available": product.get("available", product.get("in_stock")),
         "rating": product.get("rating"),
         "rating_count": product.get("rating_count") or product.get("ratingCount"),
-        "quantity": product.get("quantity") or "",
+        "quantity": product.get("quantity") or product.get("weight") or "",
         "platform": platform_name,
         "url": product.get("deeplink") or product.get("url") or "",
         "image": image or "",
@@ -122,7 +122,16 @@ def search_products(query, platforms, lat, lon, pincode=""):
                 continue
             payload = response.json()
             data = payload.get("data") or {}
-            items = data.get("items") or payload.get("items") or []
+            # QuickCommerceAPI's documented /v1/search response is data.products.
+            # Accept older/alternate response shapes as a compatibility fallback.
+            items = (
+                data.get("products")
+                or data.get("items")
+                or payload.get("products")
+                or payload.get("items")
+                or payload.get("results")
+                or []
+            )
             if isinstance(items, list):
                 products.extend(
                     _normalize(item, platform)
