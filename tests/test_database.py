@@ -28,6 +28,15 @@ class DatabaseTests(unittest.TestCase):
         self.assertTrue(db.get_routine(self.user_a, today)["Morning cleanse"])
         self.assertNotIn("Morning cleanse", db.get_routine(self.user_b, today))
 
+    def test_blueprint_is_persisted_and_scoped(self):
+        profile = {"skin_type":"Dry", "skin_concerns":["Dryness"], "hair_type":"Wavy"}
+        plan = {"title":"A plan", "sections":[{"title":"Skin"}]}
+        db.save_grooming_blueprint(self.user_a, profile, plan)
+        saved = db.get_grooming_blueprint(self.user_a)
+        self.assertEqual(saved["profile_snapshot"], profile)
+        self.assertEqual(saved["blueprint"], plan)
+        self.assertIsNone(db.get_grooming_blueprint(self.user_b))
+
     def test_saved_product_and_chat_are_scoped(self):
         db.save_product(self.user_a, {"id": "p-1", "name": "Cleanser", "platform": "Nykaa", "price": 299})
         self.assertEqual(len(db.get_saved_products(self.user_a)), 1)
