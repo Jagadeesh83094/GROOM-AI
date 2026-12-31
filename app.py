@@ -9,7 +9,7 @@ import database as db
 from products import SUPPORTED_PLATFORMS, provider_configured, search_products
 from location import resolve_india_pincode
 
-from ai_assistant import generate_reply, gemini_configured
+from ai_assistant import generate_reply, gemini_configured\nfrom blueprint import build_blueprint
 
 st.set_page_config(page_title="GROOM AI | Your personal grooming companion", page_icon="✨", layout="wide", initial_sidebar_state="expanded")
 
@@ -129,7 +129,7 @@ user_id = user["id"]
 profile = db.load_profile(user_id)
 profile_for_ai = {"name":profile["name"] or "User", "audience":profile["audience"], "skin_type":profile["skin_type"], "skin_concerns":profile["skin_concerns"], "hair_type":profile["hair_type"], "hair_concern":profile["hair_concern"], "budget":profile["budget"]}
 
-pages = ["Home", "My Profile", "Skincare Studio", "Hair & Style Studio", "AI Assistant", "My Routine", "Product Finder", "Saved Products"]
+pages = ["Home", "My Grooming Blueprint", "My Profile", "Skincare Studio", "Hair & Style Studio", "AI Assistant", "My Routine", "Product Finder", "Saved Products"]
 with st.sidebar:
     st.markdown("<div style='padding:.6rem 0 1rem'><div style='font-family:Playfair Display,serif;font-size:1.8rem;letter-spacing:.02em;color:#fff'>GROOM <span style='color:#c9a58b'>AI</span></div><div style='font-size:.62rem;letter-spacing:.19em;color:#c6d5c8'>THE PERSONAL GROOMING EDIT</div></div>", unsafe_allow_html=True)
     page = st.radio("YOUR SPACE", pages, label_visibility="visible")
@@ -190,6 +190,62 @@ if page == "Home":
             st.session_state.home_navigation = "My Profile"
             st.rerun()
     st.caption("GROOM AI is an evolving grooming companion. Guidance is educational, not medical advice; product listings and prices can change.")
+
+
+elif page == "My Grooming Blueprint":
+    st.markdown('<div class="section-kicker">YOUR PERSONAL PLAN</div><h1 class="editorial-title">My Grooming Blueprint</h1>', unsafe_allow_html=True)
+    st.write("One considered plan for skin, hair, beard and body care, and the everyday details that bring it together.")
+    snapshot = {
+        "skin_type": profile.get("skin_type", "Not sure"),
+        "skin_concerns": sorted(profile.get("skin_concerns") or []),
+        "hair_type": profile.get("hair_type", "Not sure"),
+        "hair_concern": profile.get("hair_concern", "No specific concern"),
+        "budget": profile.get("budget", "Under ₹500"),
+        "pincode": profile.get("pincode", "")
+    }
+    stored = db.get_grooming_blueprint(user_id)
+    if not stored or stored["profile_snapshot"] != snapshot:
+        blueprint = build_blueprint(profile)
+        db.save_grooming_blueprint(user_id, snapshot, blueprint)
+    else:
+        blueprint = stored["blueprint"]
+    top_a, top_b = st.columns([3, 1])
+    with top_a:
+        st.caption(f"Built around {profile['skin_type']} skin, {profile['hair_type']} hair and a {profile['budget']} product budget.")
+    with top_b:
+        if st.button("Refresh my plan", use_container_width=True):
+            blueprint = build_blueprint(profile)
+            db.save_grooming_blueprint(user_id, snapshot, blueprint)
+            st.rerun()
+    if blueprint["profile_gaps"]:
+        st.info("Make this plan more relevant: add your " + ", ".join(blueprint["profile_gaps"]) + " in My Profile.")
+        if st.button("Update my profile", key="blueprint_profile"):
+            st.session_state.home_navigation = "My Profile"
+            st.rerun()
+    st.markdown("<hr class='soft-rule'>", unsafe_allow_html=True)
+    for section in blueprint["sections"]:
+        with st.container(border=True):
+            st.markdown(f"### {section['title']}")
+            st.caption(section["subtitle"])
+            morning, evening = st.columns(2)
+            with morning:
+                st.markdown("**Morning**")
+                for step in section["morning"]:
+                    st.markdown(f"- {step}")
+            with evening:
+                st.markdown("**Evening / daily care**")
+                for step in section["evening"]:
+                    st.markdown(f"- {step}")
+            st.info(section["guidance"])
+    st.markdown("<hr class='soft-rule'>", unsafe_allow_html=True)
+    st.markdown("### Your weekly reset")
+    for habit in blueprint["weekly_habits"]:
+        st.markdown(f"- {habit}")
+    st.markdown("### Shopping priorities")
+    st.caption(f"Keep your current budget in mind: {blueprint['budget']}. These are categories to prioritise, not paid endorsements or specific product recommendations.")
+    for name, detail in blueprint["shopping_priorities"]:
+        st.markdown(f"**{name}** — {detail}")
+    st.caption(blueprint["disclaimer"])
 
 elif page == "My Profile":
     st.title("Your grooming profile")
