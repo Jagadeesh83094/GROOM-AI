@@ -28,7 +28,8 @@ def _google_error_message(response):
             return str(details)[:500]
     except (ValueError, TypeError, AttributeError):
         pass
-    raw_text = getattr(response, "text", "")\n    return raw_text[:500] if isinstance(raw_text, str) and raw_text else "No error details returned by Google."
+    raw_text = getattr(response, "text", "")
+    return raw_text[:500] if isinstance(raw_text, str) and raw_text else "No error details returned by Google."
 
 
 def generate_reply(messages, profile, api_key, model="gemini-3.8-flash"):
