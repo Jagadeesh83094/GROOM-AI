@@ -23,7 +23,7 @@ def hash_password(password):
     digest = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt, ITERATIONS)
     salt_text = base64.urlsafe_b64encode(salt).decode("ascii")
     digest_text = base64.urlsafe_b64encode(digest).decode("ascii")
-    return f"pbkdf2_sha256\${ITERATIONS}\${salt_text}\${digest_text}"
+    return "pbkdf2_sha256$" + str(ITERATIONS) + "$" + salt_text + "$" + digest_text
 
 def verify_password(password, stored_hash):
     try:
