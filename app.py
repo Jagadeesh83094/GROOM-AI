@@ -303,7 +303,9 @@ elif page == "Product Finder":
                 st.caption("Some marketplaces did not respond: " + ", ".join(result["failed_platforms"]))
             st.caption(f"Live results for “{st.session_state.get('product_search_query', '')}” · {st.session_state.get('product_search_location', 'Configured location')} · Results are cached for 5 minutes to reduce unnecessary API charges.")
             if result.get("credits_remaining") is not None:
-                st.caption(f"Provider credits remaining: {result['credits_remaining']}")
+                st.caption(f"Free trial credits remaining: {result['credits_remaining']}")
+            if result.get("credits_spent_max") is not None:
+                st.caption(f"Maximum credits used by this search: {result['credits_spent_max']} (one per successful marketplace response).")
             if not products:
                 st.info("No listings were returned. Try a broader product name or another marketplace.")
             for index, product in enumerate(products):
