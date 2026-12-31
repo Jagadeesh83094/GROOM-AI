@@ -87,7 +87,7 @@ CAUTION_INGREDIENTS = {
 
 def _normalise_name(value):
     """Normalise cosmetic label text without discarding meaningful punctuation."""
-    return " ".join(value.strip().lower().replace("_", " ").split()).strip(" .")
+    return re.sub(r"\\s*/\\s*", "/", " ".join(value.strip().lower().replace("_", " ").split())).strip(" .")
 
 
 def _match_ingredient(item):
