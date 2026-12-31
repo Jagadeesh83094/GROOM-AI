@@ -87,7 +87,7 @@ CAUTION_INGREDIENTS = {
 
 def _normalise_name(value):
     """Normalise cosmetic label text without discarding meaningful punctuation."""
-    return re.sub(r"\\s*/\\s*", "/", " ".join(value.strip().lower().replace("_", " ").split())).strip(" .")
+    return re.sub(r"\s*/\s*", "/", " ".join(value.strip().lower().replace("_", " ").split())).strip(" .")
 
 
 def _match_ingredient(item):
@@ -107,7 +107,7 @@ def analyze_ingredients(ingredients_text, profile=None):
     profile = profile or {}
     raw_items = [
         item.strip()
-        for item in ingredients_text.replace("\\n", ",").replace(";", ",").split(",")
+        for item in ingredients_text.replace("\n", ",").replace(";", ",").split(",")
     ]
     supplied = [_normalise_name(item) for item in raw_items if item.strip()]
     matched = []
