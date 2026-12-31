@@ -35,7 +35,7 @@ Product Finder integrates with QuickCommerceAPI's documented multi-marketplace s
     PRODUCT_LAT = "17.3850"
     PRODUCT_LON = "78.4867"
 
-The default coordinates are a Hyderabad city-centre reference point, not the user's precise location. Marketplace catalog prices may be national; location-specific stock and delivery are not guaranteed. Product searches are cached for five minutes to limit unnecessary API calls. Each provider search may consume credits based on the number of marketplaces that respond. Do not commit secrets or paste keys into chat.
+The default coordinates are a Hyderabad city-centre reference point, not the user's precise location. Users can optionally save a six-digit Indian PIN code in My Profile; the app resolves it to an approximate area using OpenStreetMap Nominatim and sends the resulting coordinates and PIN code to the product provider. This is an area-level estimate, not exact-address geolocation. Marketplace catalog prices may be national; location-specific stock and delivery are not guaranteed. Product searches are cached for five minutes to limit unnecessary API calls. Each provider search may consume credits based on the number of marketplaces that respond. Do not commit secrets or paste keys into chat.
 
 ## Deployment and persistent storage
 
