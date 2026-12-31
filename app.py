@@ -9,7 +9,8 @@ import database as db
 from products import SUPPORTED_PLATFORMS, provider_configured, search_products
 from location import resolve_india_pincode
 
-from ai_assistant import generate_reply, gemini_configured\nfrom blueprint import build_blueprint
+from ai_assistant import generate_reply, gemini_configured
+from blueprint import build_blueprint
 
 st.set_page_config(page_title="GROOM AI | Your personal grooming companion", page_icon="✨", layout="wide", initial_sidebar_state="expanded")
 
