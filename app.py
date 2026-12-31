@@ -9,10 +9,7 @@ import database as db
 from products import SUPPORTED_PLATFORMS, provider_configured, search_products
 from location import resolve_india_pincode
 
-try:
-    from openai import OpenAI
-except ImportError:
-    OpenAI = None
+from ai_assistant import generate_reply, gemini_configured
 
 st.set_page_config(page_title="GROOM AI | Your personal grooming companion", page_icon="✨", layout="wide", initial_sidebar_state="expanded")
 
@@ -215,29 +212,22 @@ elif page == "AI Assistant":
     if prompt:
         db.add_chat_message(user_id, "user", prompt)
         messages = db.get_chat_history(user_id)
-        api_key = get_secret("OPENAI_API_KEY")
-        if api_key and OpenAI:
-            try:
-                client = OpenAI(api_key=api_key)
-                system = ("You are GROOM AI, a careful general personal-grooming assistant for adults. "
-                    "Give practical, non-diagnostic skincare, haircare and styling guidance. "
-                    "Do not diagnose diseases, prescribe medicines, promise hair regrowth, or claim certainty from photos. "
-                    "For severe, persistent, painful, bleeding or sudden symptoms, recommend a qualified clinician or dermatologist. "
-                    "Be budget-conscious for India, explain uncertainty, and ask clarifying questions when needed. "
-                    f"User profile: {profile_for_ai}")
-                response = client.chat.completions.create(model=get_secret("OPENAI_MODEL", "gpt-4o-mini"), messages=[{"role":"system", "content":system}] + messages, temperature=0.6)
-                reply = response.choices[0].message.content
-            except Exception as exc:
-                reply = f"I couldn't reach the AI service ({type(exc).__name__}). Please check the AI configuration and try again."
+        api_key = get_secret("GEMINI_API_KEY")
+        if api_key:
+            reply = generate_reply(
+                messages=messages,
+                profile=profile_for_ai,
+                api_key=api_key,
+                model=get_secret("GEMINI_MODEL", "gemini-3.8-flash"),
+            )
         else:
-            reply = ("I'm currently in demo mode, so this is general guidance rather than a personalised AI assessment. "
-                     "Keep a routine simple: gentle cleanser, comfortable moisturiser and broad-spectrum SPF 30+ during the day. "
-                     "Introduce one new product at a time. For persistent or severe concerns, consult a qualified dermatologist. "
-                     "Live AI responses can be enabled by configuring OPENAI_API_KEY in the app secrets.")
+            reply = ("I'm currently in demo mode, so this is general guidance rather than a live AI response. "
+                     "Configure GEMINI_API_KEY using a Google AI Studio Free Tier project to enable personalised AI. "
+                     "Do not link Cloud Billing or enable a paid tier.")
         db.add_chat_message(user_id, "assistant", reply)
         st.rerun()
-    if not get_secret("OPENAI_API_KEY"):
-        st.caption("Demo mode: configure OPENAI_API_KEY in Streamlit secrets to enable live AI.")
+    if not gemini_configured(get_secret("GEMINI_API_KEY")):
+        st.caption("Demo mode: add GEMINI_API_KEY from a Google AI Studio Free Tier project to enable live AI. Paid billing is not required.")
 
 elif page == "My Routine":
     st.title("📅 My Routine")
