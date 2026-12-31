@@ -24,6 +24,7 @@ users = Table("users", metadata, Column("id", Integer, primary_key=True), Column
 profiles = Table("profiles", metadata, Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True), Column("name", String(60), nullable=False, default=""), Column("audience", String(40), nullable=False, default="Prefer not to say"), Column("skin_type", String(30), nullable=False, default="Not sure"), Column("skin_concerns", Text, nullable=False, default="[]"), Column("hair_type", String(30), nullable=False, default="Not sure"), Column("hair_concern", String(40), nullable=False, default="No specific concern"), Column("budget", String(30), nullable=False, default="Under ₹500"), Column("pincode", String(6), nullable=False, default=""))
 routine_entries = Table("routine_entries", metadata, Column("id", Integer, primary_key=True), Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False), Column("task_date", Date, nullable=False), Column("task", String(180), nullable=False), Column("completed", Boolean, nullable=False, default=False), UniqueConstraint("user_id", "task_date", "task", name="uq_routine_user_day_task"))
 saved_products = Table("saved_products", metadata, Column("id", Integer, primary_key=True), Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False), Column("product_id", String(180), nullable=False), Column("name", String(300), nullable=False), Column("brand", String(160)), Column("price", String(40)), Column("currency", String(8), nullable=False, default="INR"), Column("platform", String(60)), Column("product_url", Text), Column("image_url", Text), Column("saved_at", DateTime(timezone=True), nullable=False), UniqueConstraint("user_id", "product_id", "platform", name="uq_saved_user_product_platform"))
+grooming_blueprints = Table("grooming_blueprints", metadata, Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), primary_key=True), Column("profile_snapshot", Text, nullable=False), Column("blueprint_json", Text, nullable=False), Column("updated_at", DateTime(timezone=True), nullable=False))
 chat_messages = Table("chat_messages", metadata, Column("id", Integer, primary_key=True), Column("user_id", Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False), Column("role", String(20), nullable=False), Column("content", Text, nullable=False), Column("created_at", DateTime(timezone=True), nullable=False))
 
 def init_db():
@@ -106,3 +107,22 @@ def get_chat_history(user_id, limit=40):
 def add_chat_message(user_id, role, content):
     with engine.begin() as conn:
         conn.execute(chat_messages.insert().values(user_id=user_id, role=role, content=content[:12000], created_at=datetime.now(timezone.utc)))
+
+def get_grooming_blueprint(user_id):
+    with engine.connect() as conn:
+        row = conn.execute(select(grooming_blueprints).where(grooming_blueprints.c.user_id == user_id)).mappings().first()
+    if not row:
+        return None
+    try:
+        return {"profile_snapshot":json.loads(row["profile_snapshot"]), "blueprint":json.loads(row["blueprint_json"]), "updated_at":row["updated_at"]}
+    except (TypeError, json.JSONDecodeError):
+        return None
+
+def save_grooming_blueprint(user_id, profile_snapshot, blueprint):
+    with engine.begin() as conn:
+        values = {"profile_snapshot":json.dumps(profile_snapshot, sort_keys=True), "blueprint_json":json.dumps(blueprint), "updated_at":datetime.now(timezone.utc)}
+        exists = conn.execute(select(grooming_blueprints.c.user_id).where(grooming_blueprints.c.user_id == user_id)).first()
+        if exists:
+            conn.execute(update(grooming_blueprints).where(grooming_blueprints.c.user_id == user_id).values(**values))
+        else:
+            conn.execute(grooming_blueprints.insert().values(user_id=user_id, **values))
