@@ -52,9 +52,8 @@ def generate_reply(messages, profile, api_key, model="gemini-3.8-flash"):
     try:
         response = requests.post(
             f"{API_BASE}/{model}:generateContent",
-            params={"key": api_key},
             json=payload,
-            headers={"Content-Type": "application/json"},
+            headers={"Content-Type": "application/json", "x-goog-api-key": api_key},
             timeout=(10, 75),
         )
         if response.status_code == 403:
